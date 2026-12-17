@@ -6,9 +6,9 @@ const options = {
     swaggerDefinition: {
         openapi: '3.0.0',
         info: {
-            title: 'Blockchain Interface DOME',
+            title: 'Alastria DLT Adapter – Blockchain Interface DOME',
             description: 'The component to be used when interacting with the blockchain layer in DOME',
-            version: '0.1'
+            version: '1.5.4'
         },
         servers: [
             {

@@ -1,8 +1,10 @@
 import { subscribeToDOMEEvents, publishDOMEEvent, getActiveDOMEEventsByDate, getActiveSubscriptions, subscribeToAllDOMEEvents } from "../api/DLTInterface";
 import express from "express";
 import debug from "debug";
+import Prometheus from 'prom-client';
 import { IllegalArgumentError } from "../exceptions/IllegalArgumentError";
 import { NotificationEndpointError } from "../exceptions/NotificationEndpointError";
+import { mapEthersError } from "../utils/ethersErrorMapper";
 
 const router = express.Router();
 const debugLog = debug("Routes: ");
@@ -96,7 +98,6 @@ router.get("/health", (req: any, resp: any) => {
 /**
  * Metrics
  */
-import Prometheus from 'prom-client';
 Prometheus.collectDefaultMetrics({
   gcDurationBuckets: [0.001, 0.01, 0.1, 1, 2, 5], 
 });
@@ -111,7 +112,7 @@ router.get("/metrics", async (req: any, resp: any) => {
 
 /**
  * @swagger
- * /api/v2/publishEvent:
+ * /api/v1/publishEvent:
  *  post:
  *    description: Publishes a DOME Event to the blockchain network set by environment variables through the node RPC Address and with the iss identifier provided. It is not mandatory to provide those two if planning to use the ones declared in the respective environment variables.
  *    tags:
@@ -133,12 +134,35 @@ router.get("/metrics", async (req: any, resp: any) => {
  *              type: string
  *            example: 1706616455
  *      '400':
- *        description: Auto generated using Swagger Inspector
+ *        description: Invalid request data, such as a blank or missing field, or an argument rejected by ethers
  *        content:
  *          text/html; charset=utf-8:
  *            schema:
  *              type: string
- *            example: Error connecting to the blockchain node.
+ *      '409':
+ *        description: The transaction conflicts with the state of the publisher account (nonce already used or replaced)
+ *        content:
+ *          text/html; charset=utf-8:
+ *            schema:
+ *              type: string
+ *      '500':
+ *        description: Internal error of the DLT Adapter
+ *        content:
+ *          text/html; charset=utf-8:
+ *            schema:
+ *              type: string
+ *      '502':
+ *        description: The blockchain node could not be reached, returned an invalid response, or the smart contract rejected the transaction
+ *        content:
+ *          text/html; charset=utf-8:
+ *            schema:
+ *              type: string
+ *      '504':
+ *        description: The blockchain node did not answer in time
+ *        content:
+ *          text/html; charset=utf-8:
+ *            schema:
+ *              type: string
  *    servers:
  *      - url: http://localhost:8080
  */
@@ -157,13 +181,19 @@ router.post("/api/v1/publishEvent", (req: any, resp: any) => {
       );
       resp.status(201).json(eventTimestamp);
     } catch (error: any) {
-      if (error == IllegalArgumentError) {
-        errorLog("Error:\n ", error);
-        resp.status(400).send(error.message);
-      }
-
       errorLog("Error:\n ", error);
-      resp.status(400).send("Error connecting to the blockchain node.");
+      if (error instanceof IllegalArgumentError) {
+        return resp.status(400).send(error.message);
+      }
+      let mappedError;
+      if ((mappedError = mapEthersError(error)) !== undefined) {
+        return resp.status(mappedError.status).send(`Ethers error: ${mappedError.message}`);
+      }
+      return resp.status(500).send(
+        error?.reason ??
+        error?.message ??
+        "An unknown error occurred when publishing a DOME event"
+      );
     }
   })();
 });
