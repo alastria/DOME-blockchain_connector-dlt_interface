@@ -29,7 +29,8 @@
     "dev": "nodemon src/server.ts",
     "build": "rm -rf build/ && tsc",
     "test": "jest --watch --coverage --forceExit",
-    "testFull": "jest --coverage"
+    "testFull": "jest --coverage",
+    "test:unit": "jest test/unit/ethersErrorMapper.test.ts"
   },
   "author": "",
   "license": "ISC",
