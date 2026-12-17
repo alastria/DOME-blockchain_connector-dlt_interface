@@ -24,7 +24,7 @@ export interface EthersMappedError { status: number; message: string; }
 
 export function mapEthersError(error: any): EthersMappedError | undefined {
     const status = CODE_MAP[error?.code];
-    if (status === undefined) return undefined;
+    if (typeof status !== "number") return undefined;
     return { 
         status, 
         message: `${error.code}: ${error.reason ?? error.message}`
