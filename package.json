@@ -1,6 +1,6 @@
 {
   "name": "dome-blockchain-connector-dlt-interface",
-  "version": "1.0.0",
+  "version": "1.5.4",
   "description": "DLT Interface component for DOME project",
   "main": "src/server.ts",
   "dependencies": {
